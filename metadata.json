@@ -1,0 +1,6 @@
+{
+  "name": "PlantCare AI",
+  "description": "AI-powered plant disease detection, botanical diagnosis, evidence-based treatment recommendations, and diagnosis history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "DiagnosisRecord": {
+      "title": "DiagnosisRecord",
+      "description": "A saved plant health assessment and botanical diagnosis stored under the owning user's private collection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this diagnosis record.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plantSpecies": {
+          "type": "string",
+          "description": "Common or botanical name of the identified plant species.",
+          "maxLength": 160
+        },
+        "plantPart": {
+          "type": "string",
+          "description": "Inspected anatomical part of the plant.",
+          "enum": ["leaf", "stem", "root", "fruit", "flower", "trunk_bark", "whole_plant"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Overall diagnostic classification result.",
+          "enum": ["healthy", "diseased", "uncertain"]
+        },
+        "diseaseName": {
+          "type": "string",
+          "description": "Predicted disease or condition name, or Healthy / Unclear Specimen.",
+          "maxLength": 180
+        },
+        "scientificName": {
+          "type": "string",
+          "description": "Scientific pathogen name when applicable.",
+          "maxLength": 180
+        },
+        "confidenceScore": {
+          "type": "number",
+          "description": "Model confidence percentage between 0 and 100."
+        },
+        "confidenceLabel": {
+          "type": "string",
+          "description": "Categorical confidence band derived from confidenceScore.",
+          "enum": ["high", "moderate", "low"]
+        },
+        "severity": {
+          "type": "string",
+          "description": "Estimated visual severity level.",
+          "enum": ["none", "low", "moderate", "high", "critical", "unknown"]
+        },
+        "summary": {
+          "type": "string",
+          "description": "Plain-language explanation of the diagnosis and visual findings.",
+          "maxLength": 1200
+        },
+        "visibleSymptoms": {
+          "type": "array",
+          "description": "Up to 12 observed visible symptom descriptions."
+        },
+        "possibleCauses": {
+          "type": "array",
+          "description": "Up to 12 likely biotic or abiotic causes."
+        },
+        "treatments": {
+          "type": "array",
+          "description": "Up to 12 evidence-based treatment steps."
+        },
+        "prevention": {
+          "type": "array",
+          "description": "Up to 12 long-term prevention and care practices."
+        },
+        "references": {
+          "type": "array",
+          "description": "Up to 10 agricultural and scientific reference citations (FAO, CABI, PlantVillage, extension guides)."
+        },
+        "imageQualityNote": {
+          "type": "string",
+          "description": "Guidance regarding image clarity, framing, or lighting.",
+          "maxLength": 500
+        },
+        "sampleImagePath": {
+          "type": "string",
+          "description": "Optional path to a built-in reference specimen image.",
+          "maxLength": 260
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user field notes such as location, watering schedule, or follow-up observations.",
+          "maxLength": 1000
+        },
+        "modelName": {
+          "type": "string",
+          "description": "Identifier of the vision classification model used for the prediction.",
+          "maxLength": 80
+        },
+        "confirmedBySpecialist": {
+          "type": "boolean",
+          "description": "Whether the user has confirmed this prediction with a local agronomist or plant clinic."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the diagnosis record was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the diagnosis record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "plantSpecies",
+        "plantPart",
+        "status",
+        "diseaseName",
+        "scientificName",
+        "confidenceScore",
+        "confidenceLabel",
+        "severity",
+        "summary",
+        "visibleSymptoms",
+        "possibleCauses",
+        "treatments",
+        "prevention",
+        "references",
+        "imageQualityNote",
+        "sampleImagePath",
+        "notes",
+        "modelName",
+        "confirmedBySpecialist",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/diagnoses/{diagnosisId}": {
+      "schema": { "$ref": "#/entities/DiagnosisRecord" },
+      "description": "Private diagnosis history records owned by a single authenticated user."
+    }
+  }
+}

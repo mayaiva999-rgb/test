@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened reusable helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidDiagnosisRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'plantSpecies',
+          'plantPart',
+          'status',
+          'diseaseName',
+          'scientificName',
+          'confidenceScore',
+          'confidenceLabel',
+          'severity',
+          'summary',
+          'visibleSymptoms',
+          'possibleCauses',
+          'treatments',
+          'prevention',
+          'references',
+          'imageQualityNote',
+          'sampleImagePath',
+          'notes',
+          'modelName',
+          'confirmedBySpecialist',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'plantSpecies',
+          'plantPart',
+          'status',
+          'diseaseName',
+          'scientificName',
+          'confidenceScore',
+          'confidenceLabel',
+          'severity',
+          'summary',
+          'visibleSymptoms',
+          'possibleCauses',
+          'treatments',
+          'prevention',
+          'references',
+          'imageQualityNote',
+          'sampleImagePath',
+          'notes',
+          'modelName',
+          'confirmedBySpecialist',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.plantSpecies, 1, 160)
+        && data.plantPart in ['leaf', 'stem', 'root', 'fruit', 'flower', 'trunk_bark', 'whole_plant']
+        && data.status in ['healthy', 'diseased', 'uncertain']
+        && isBoundedString(data.diseaseName, 1, 180)
+        && isBoundedString(data.scientificName, 0, 180)
+        && (data.confidenceScore is int || data.confidenceScore is float)
+        && data.confidenceScore >= 0
+        && data.confidenceScore <= 100
+        && data.confidenceLabel in ['high', 'moderate', 'low']
+        && data.severity in ['none', 'low', 'moderate', 'high', 'critical', 'unknown']
+        && isBoundedString(data.summary, 1, 1200)
+        && isBoundedStringList(data.visibleSymptoms, 12)
+        && isBoundedStringList(data.possibleCauses, 12)
+        && isBoundedStringList(data.treatments, 12)
+        && isBoundedStringList(data.prevention, 12)
+        && isBoundedStringList(data.references, 10)
+        && isBoundedString(data.imageQualityNote, 0, 500)
+        && isBoundedString(data.sampleImagePath, 0, 260)
+        && isBoundedString(data.notes, 0, 1000)
+        && isBoundedString(data.modelName, 1, 80)
+        && data.confirmedBySpecialist is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User's private saved diagnosis history
+    match /users/{userId}/diagnoses/{diagnosisId} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(diagnosisId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId)
+        && isValidId(userId)
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(diagnosisId)
+        && isValidDiagnosisRecord(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(diagnosisId)
+        && isValidDiagnosisRecord(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'confirmedBySpecialist', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(diagnosisId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
